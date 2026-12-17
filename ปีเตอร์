@@ -1,0 +1,176 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- ลบ UI เก่าทิ้งก่อนหากมีการรันซ้ำ เพื่อป้องกันหน้าต่างซ้อนกัน
+if playerGui:FindFirstChild("PurpleThaiMenuAnyMap") then
+	playerGui.PurpleThaiMenuAnyMap:Destroy()
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "PurpleThaiMenuAnyMap"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+local uiScale = Instance.new("UIScale")
+uiScale.Scale = UserInputService.TouchEnabled and 0.85 or 1.0
+uiScale.Parent = screenGui
+
+-- ปุ่มลอยทรงกลมรูปใบหน้า
+local toggleBtn = Instance.new("ImageButton")
+toggleBtn.Name = "FloatingFaceToggle"
+toggleBtn.Size = UDim2.new(0, 64, 0, 64)
+toggleBtn.Position = UDim2.new(0, 20, 0.2, 0)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(139, 92, 246)
+toggleBtn.Image = "rbxassetid://0"
+toggleBtn.Parent = screenGui
+
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(1, 0)
+local btnStroke = Instance.new("UIStroke", toggleBtn)
+btnStroke.Color = Color3.fromRGB(216, 180, 254)
+btnStroke.Thickness = 2.5
+
+-- หน้าต่างหลักสีม่วง
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainMenu"
+mainFrame.Size = UDim2.new(0, 540, 0, 360)
+mainFrame.Position = UDim2.new(0.5, -270, 0.5, -180)
+mainFrame.BackgroundColor3 = Color3.fromRGB(24, 14, 42)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = true
+mainFrame.Parent = screenGui
+
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 14)
+local mainStroke = Instance.new("UIStroke", mainFrame)
+mainStroke.Color = Color3.fromRGB(168, 85, 247)
+mainStroke.Thickness = 2
+
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0, 170, 1, -20)
+sidebar.Position = UDim2.new(0, 10, 0, 10)
+sidebar.BackgroundColor3 = Color3.fromRGB(35, 20, 62)
+sidebar.BorderSizePixel = 0
+sidebar.Parent = mainFrame
+Instance.new("UICorner", sidebar).CornerRadius = UDim.new(0, 10)
+
+local contentArea = Instance.new("Frame")
+contentArea.Size = UDim2.new(1, -200, 1, -20)
+contentArea.Position = UDim2.new(0, 190, 0, 10)
+contentArea.BackgroundColor3 = Color3.fromRGB(32, 18, 56)
+contentArea.BorderSizePixel = 0
+contentArea.Parent = mainFrame
+Instance.new("UICorner", contentArea).CornerRadius = UDim.new(0, 10)
+
+local Config = {
+	MoveMode = "Fly",
+	FlySpeed = 120,
+	AutoFarm = false,
+	AutoHaki = true,
+	AutoPunch = true,
+	GroupMobs = true,
+	FruitMagnet = false,
+	AutoDungeon = false,
+	DungeonMaxRange = 140,
+	BossHoverHeight = 16,
+	AutoRollFruit = false,
+	AutoFlyRoll = false,
+}
+
+local function createSubPanel(name)
+	local panel = Instance.new("Frame")
+	panel.Name = name
+	panel.Size = UDim2.new(1, -16, 1, -16)
+	panel.Position = UDim2.new(0, 8, 0, 8)
+	panel.BackgroundTransparency = 1
+	panel.Visible = false
+	panel.Parent = contentArea
+	return panel
+end
+
+local farmPanel = createSubPanel("FarmPanel")
+local dungeonPanel = createSubPanel("DungeonPanel")
+local rollPanel = createSubPanel("RollPanel")
+local flyRollPanel = createSubPanel("FlyRollPanel")
+local panels = { farmPanel, dungeonPanel, rollPanel, flyRollPanel }
+
+local function openSubPanel(target)
+	for _, p in ipairs(panels) do
+		p.Visible = (p == target)
+	end
+end
+
+local function makeSideBtn(label, y, cb)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -16, 0, 34)
+	b.Position = UDim2.new(0, 8, 0, y)
+	b.BackgroundColor3 = Color3.fromRGB(88, 28, 135)
+	b.TextColor3 = Color3.fromRGB(255, 255, 255)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 13
+	b.Text = label
+	b.Parent = sidebar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+	b.MouseButton1Click:Connect(cb)
+	return b
+end
+
+makeSideBtn("🏠 เมนูย่อยฟาร์ม", 12, function() openSubPanel(farmPanel) end)
+
+local magnetBtn = makeSideBtn("🧺 ปิ่นเก็บผล: ปิด", 52, function()
+	Config.FruitMagnet = not Config.FruitMagnet
+	magnetBtn.Text = Config.FruitMagnet and "🧺 ปิ่นเก็บผล: เปิด" or "🧺 ปิ่นเก็บผล: ปิด"
+end)
+
+makeSideBtn("🏰 ย่อย: ลงดันเจี้ยน", 92, function()
+	Config.AutoDungeon = not Config.AutoDungeon
+	openSubPanel(dungeonPanel)
+end)
+
+makeSideBtn("🎲 ย่อย: สุ่มผล", 132, function() openSubPanel(rollPanel) end)
+makeSideBtn("🛫 ย่อย: บินสุ่มผล", 172, function() openSubPanel(flyRollPanel) end)
+
+local startFarmBtn = Instance.new("TextButton")
+startFarmBtn.Size = UDim2.new(1, 0, 0, 36)
+startFarmBtn.Position = UDim2.new(0, 0, 0, 4)
+startFarmBtn.BackgroundColor3 = Color3.fromRGB(109, 40, 217)
+startFarmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+startFarmBtn.Font = Enum.Font.GothamBold
+startFarmBtn.TextSize = 13
+startFarmBtn.Text = "⚔️ เริ่มฟาร์ม: ปิด"
+startFarmBtn.Parent = farmPanel
+Instance.new("UICorner", startFarmBtn).CornerRadius = UDim.new(0, 8)
+
+startFarmBtn.MouseButton1Click:Connect(function()
+	Config.AutoFarm = not Config.AutoFarm
+	startFarmBtn.Text = Config.AutoFarm and "⚔️ เริ่มฟาร์ม: เปิด" or "⚔️ เริ่มฟาร์ม: ปิด"
+end)
+
+local speedBtn = Instance.new("TextButton")
+speedBtn.Size = UDim2.new(1, 0, 0, 36)
+speedBtn.Position = UDim2.new(0, 0, 0, 48)
+speedBtn.BackgroundColor3 = Color3.fromRGB(76, 29, 149)
+speedBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedBtn.Font = Enum.Font.GothamBold
+speedBtn.TextSize = 13
+speedBtn.Text = "🚀 ความเร็วบิน: " .. tostring(Config.FlySpeed)
+speedBtn.Parent = farmPanel
+Instance.new("UICorner", speedBtn).CornerRadius = UDim.new(0, 8)
+
+speedBtn.MouseButton1Click:Connect(function()
+	if Config.FlySpeed == 60 then
+		Config.FlySpeed = 120
+	elseif Config.FlySpeed == 120 then
+		Config.FlySpeed = 200
+	else
+		Config.FlySpeed = 60
+	end
+	speedBtn.Text = "🚀 ความเร็วบิน: " .. tostring(Config.FlySpeed)
+end)
+
+openSubPanel(farmPanel)
+toggleBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
